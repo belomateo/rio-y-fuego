@@ -134,6 +134,17 @@ function matches(query, ...values) {
   return values.some(value => normalize(value).includes(normalize(query.trim())));
 }
 
+function recordTable(columns, rows) {
+  return `<div class="table-scroll"><table class="record-table" role="table">
+    <thead role="rowgroup"><tr role="row">${columns.map(label => `<th scope="col" role="columnheader">${label}</th>`).join('')}</tr></thead>
+    <tbody role="rowgroup">${rows.join('')}</tbody></table></div>`;
+}
+
+function recordCell(content, { label = '', className = '' } = {}) {
+  const heading = label ? `<span class="cell-label" aria-hidden="true">${label}</span>` : '';
+  return `<td role="cell"${className ? ` class="${className}"` : ''}>${heading}${content}</td>`;
+}
+
 function filteredInventory() {
   const f = filters.inventario;
   const products = state.products.filter(product => {
@@ -142,10 +153,19 @@ function filteredInventory() {
       (!f.status || f.status === status || (f.status === 'reponer' && status !== 'ok'));
   });
   if (!products.length) return empty(f.search || f.category || f.status ? 'No hay productos con esos filtros.' : 'Agregá un producto para empezar.');
-  return `<div class="table-scroll"><table><thead><tr><th>Producto</th><th>Categoría</th><th>Precio</th><th>Stock</th><th>Mínimo</th><th>Estado</th><th>Acciones</th></tr></thead>
-    <tbody>${products.map(product => `<tr><td><div class="product">${tile('box')}<span><strong>${escape(product.name)}</strong><small>${escape(product.sku)}</small></span></div></td>
-      <td>${escape(product.category)}</td><td>${cash(product.price)}</td><td><strong>${number.format(product.stock)}</strong></td><td>${number.format(product.minimum)}</td>
-      <td>${badge(stockLabels[stockStatus(product)], stockStatus(product))}</td><td>${iconButton('edit-product', 'Editar ' + product.name, 'edit', product.sku)}</td></tr>`).join('')}</tbody></table></div>`;
+  return recordTable(['Producto', 'Categoría', 'Precio', 'Stock', 'Mínimo', 'Estado', 'Acciones'], products.map(product => {
+    const status = stockStatus(product);
+    const identity = `<div class="product">${tile('box')}<span><strong>${escape(product.name)}</strong><small>${escape(product.sku)}</small></span></div>`;
+    return `<tr role="row">
+      ${recordCell(identity, { className: 'record-title' })}
+      ${recordCell(escape(product.category), { label: 'Categoría' })}
+      ${recordCell(cash(product.price), { label: 'Precio' })}
+      ${recordCell(`<strong>${number.format(product.stock)}</strong>`, { label: 'Stock' })}
+      ${recordCell(number.format(product.minimum), { label: 'Mínimo' })}
+      ${recordCell(badge(stockLabels[status], status), { className: 'record-status' })}
+      ${recordCell(iconButton('edit-product', 'Editar ' + product.name, 'edit', product.sku), { className: 'record-action' })}
+    </tr>`;
+  }));
 }
 
 function salesPage(billing) {
@@ -168,12 +188,20 @@ function filteredSales(billing) {
 
 function salesTable(sales, billing) {
   if (!sales.length) return empty(billing ? 'No hay facturas ni ventas pendientes con esos filtros.' : 'No hay ventas para mostrar.');
-  return `<div class="table-scroll"><table><thead><tr><th>Pedido</th><th>Cliente</th><th>Canal</th><th>Fecha</th><th>Total</th>${billing ? '<th>Factura</th>' : ''}<th>Acciones</th></tr></thead>
-    <tbody>${sales.map(sale => `<tr><td><strong>${escape(orderId(sale))}</strong></td><td>${escape(sale.customer)}</td>
-      <td>${badge(sale.channel === 'web' ? 'Tienda web' : 'Local', sale.channel === 'local' ? 'neutral' : '')}</td>
-      <td>${date.format(new Date(sale.date))}</td><td><strong>${cash(total(sale))}</strong></td>
-      ${billing ? `<td>${sale.fiscal ? escape(sale.fiscal) : badge('Pendiente', 'low')}</td>` : ''}
-      <td><button class="button" data-action="${billing ? 'invoice' : 'sale-detail'}" data-value="${sale.id}">${billing ? (sale.fiscal ? 'Editar' : 'Registrar') : 'Ver detalle'}</button></td></tr>`).join('')}</tbody></table></div>`;
+  const columns = ['Pedido', 'Cliente', 'Canal', 'Fecha', 'Total', ...(billing ? ['Factura'] : []), 'Acciones'];
+  return recordTable(columns, sales.map(sale => {
+    const web = sale.channel === 'web';
+    const action = `<button class="button" data-action="${billing ? 'invoice' : 'sale-detail'}" data-value="${sale.id}">${billing ? (sale.fiscal ? 'Editar' : 'Registrar') : 'Ver detalle'}</button>`;
+    return `<tr role="row">
+      ${recordCell(`<strong>${escape(orderId(sale))}</strong>`, { className: 'sale-id' })}
+      ${recordCell(escape(sale.customer), { className: 'record-title sale-customer' })}
+      ${recordCell(badge(web ? 'Tienda web' : 'Local', web ? '' : 'neutral'), { className: 'sale-channel' })}
+      ${recordCell(date.format(new Date(sale.date)), { label: 'Fecha' })}
+      ${recordCell(`<strong>${cash(total(sale))}</strong>`, { label: 'Total' })}
+      ${billing ? recordCell(sale.fiscal ? escape(sale.fiscal) : badge('Pendiente', 'low'), { label: 'Factura' }) : ''}
+      ${recordCell(action, { className: 'record-action' })}
+    </tr>`;
+  }));
 }
 
 async function api(path, method = 'GET', body) {
@@ -363,7 +391,10 @@ function applyRoute() {
   if (state) render();
 }
 
-window.addEventListener('hashchange', applyRoute);
+window.addEventListener('hashchange', () => {
+  applyRoute();
+  window.scrollTo(0, 0);
+});
 applyRoute();
 refresh(true).catch(error => { main.innerHTML = empty(error.message); });
 setInterval(() => { if (!dialog.open) refresh().catch(() => {}); }, 12000);
