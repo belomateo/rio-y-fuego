@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#1f332d">
+  <title>Río & Fuego · Gestión</title>
+  <link rel="icon" href="/marca.jpg">
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <aside class="sidebar">
+    <a class="brand" href="#resumen">
+      <img src="/marca.jpg" width="40" height="40" alt="">
+      <span><strong>Río & Fuego</strong><small>Gestión de tienda</small></span>
+    </a>
+    <nav id="nav" aria-label="Menú principal"></nav>
+    <div class="sidebar-footer">
+      <a href="https://www.instagram.com/rioyfuegook/" target="_blank" rel="noopener noreferrer" aria-label="Abrir Instagram de Río y Fuego">
+        <svg aria-hidden="true"><use href="/icons.svg#instagram"/></svg>
+        <span>@rioyfuegook</span>
+        <svg class="external" aria-hidden="true"><use href="/icons.svg#external"/></svg>
+      </a>
+    </div>
+  </aside>
+  <div class="workspace">
+    <header class="topbar">
+      <span class="breadcrumb">Gestión <span aria-hidden="true">/</span> <strong id="crumb">Resumen</strong></span>
+      <div class="topbar-right"><span id="demo" class="demo-tag" hidden><i></i> Datos de ejemplo</span><span class="avatar" aria-label="Río y Fuego">RF</span></div>
+    </header>
+    <main id="main" aria-live="off"><p class="loading">Cargando el panel…</p></main>
+  </div>
+  <dialog id="dialog" aria-labelledby="dialog-title"></dialog>
+  <div id="toast" role="status" hidden></div>
+</body>
+</html>
